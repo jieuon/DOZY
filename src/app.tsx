@@ -12,6 +12,11 @@ import { FocusPage, FinishDialog } from './focus';
 import { CalendarPage, CoursesPage } from './schedule';
 import { InsightsPage } from './insights';
 import { AIModal } from './ai';
+import { LoginModal, SyncBadge } from './account';
+import { startSync } from './sync';
+startSync();
+// 홈 화면 앱(PWA)용 오프라인 캐시: 실제 웹 주소에서만 등록 (미리보기·데스크톱 앱에서는 건너뜀)
+try { if (location.protocol === 'https:' && /github\.io$/.test(location.hostname) && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js'); } catch { /* 무시 */ }
 import { Onboarding, PrefsPage, RoomPage } from './prefs';
 import './styles.css';
 
@@ -38,6 +43,7 @@ const App = () => {
   const [flash, setFlash] = useState<'alarm' | 'cheer' | null>(null);
   const [more, setMore] = useState(false);
   const [ai, setAI] = useState<string | null>(null);
+  const [login, setLogin] = useState(false);
 
   useEffect(() => { const f = () => { setPage(valid(location.hash.slice(1))); window.scrollTo(0, 0); }; window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
   useEffect(() => { document.documentElement.dataset.dzTheme = data.prefs.theme; }, [data.prefs.theme]);
@@ -53,10 +59,11 @@ const App = () => {
     openTask: id => setDetail(id),
     editTask: (id, preset) => setForm({ id, preset }),
     openAI: id => setAI(id),
+    openLogin: () => setLogin(true),
     startFocus: (taskId, subtaskId) => { setFocusPreset({ taskId, subtaskId, n: Date.now() }); location.hash = 'focus'; },
   }), []);
 
-  if (!data.prefs.onboarded) return <UICtx.Provider value={ui}><Onboarding /><DialogHost /></UICtx.Provider>;
+  if (!data.prefs.onboarded) return <UICtx.Provider value={ui}><Onboarding />{login && <LoginModal onClose={() => setLogin(false)} />}<DialogHost /></UICtx.Provider>;
   const cur = NAV.find(n => n.id === page)!;
   const hi = now.getHours();
   const greet = hi < 5 ? '늦은 밤이에요' : hi < 11 ? '좋은 아침이에요' : hi < 17 ? '좋은 오후예요' : '오늘도 수고했어요';
@@ -68,7 +75,7 @@ const App = () => {
           <img className="logo" src="assets/brand/logo.png" alt="DOZY" />
           {NAV.map(n => <button key={n.id} className={'nav' + (page === n.id ? ' on' : '')} aria-current={page === n.id ? 'page' : undefined} onClick={() => ui.go(n.id)}><n.Icon />{n.label}
             {n.id === 'focus' && data.timer && <span className="num small" style={{ marginLeft: 'auto', fontWeight: 700 }}>{timerText(data, now.getTime())}</span>}</button>)}
-          <div className="foot"><LuCloudOff style={{ flex: 'none', marginTop: 2 }} /><span>이 기기에만 저장 중<br />동기화는 계정 연동 후</span></div>
+          <div style={{ marginTop: 'auto' }}><SyncBadge onLogin={() => setLogin(true)} /></div>
         </nav>
         <main className="main">
           <header className="top">
@@ -76,7 +83,7 @@ const App = () => {
               <h1>{page === 'home' ? `${greet}${data.prefs.name ? `, ${data.prefs.name}님` : ''}` : cur.label}</h1>
               <div className="sub">{page === 'home' ? fmtDate(now) : cur.sub}</div>
             </div>
-            <span className="badge-sync desk-only" title="계정 연동 전에는 이 브라우저에만 저장돼요"><LuCloudOff />이 기기에만 저장</span>
+            <span className="mob-only"><SyncBadge onLogin={() => setLogin(true)} /></span>
             <button className="btn primary desk-only" onClick={() => ui.editTask('new')}><LuPlus />과제 추가</button>
           </header>
           {page === 'home' && <HomePage flash={flash} />}
@@ -99,6 +106,7 @@ const App = () => {
       </Modal>}
       {detail && <TaskDetail id={detail} onClose={() => setDetail(null)} />}
       {form && <TaskForm id={form.id} preset={form.preset} onClose={() => setForm(null)} />}
+      {login && <LoginModal onClose={() => setLogin(false)} />}
       {ai && <AIModal taskId={ai} onClose={() => setAI(null)} />}
       {finished && <FinishDialog f={finished} onClose={() => setFinished(null)} />}
       <DialogHost />

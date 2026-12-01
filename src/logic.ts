@@ -301,7 +301,7 @@ export const sampleData = (prefs: Prefs, now = new Date()): Omit<Data, 'prefs' |
       const start = d.getTime() + hour * 36e5 + Math.floor(rnd() * 40) * 6e4;
       if (start > now.getTime()) continue;
       sessions.push({ id: uid(), kind: 'focus', taskId: t.id, courseId: t.courseId, start, minutes: [25, 50, 50, 90, 40][Math.floor(rnd() * 5)], sample: true });
-      if (rnd() > 0.5) units.push({ t: start, taskId: t.id, delta: 1, sample: true });
+      if (rnd() > 0.5) units.push({ id: uid(), t: start, taskId: t.id, delta: 1, sample: true });
     }
   }
   return { courses, events, tasks, sessions, units };

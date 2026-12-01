@@ -33,7 +33,7 @@ export interface Session {
   start: number; minutes: number; manual?: boolean; sample?: boolean;
 }
 
-export interface UnitLog { t: number; taskId: string; delta: number; sample?: boolean }
+export interface UnitLog { id?: string; t: number; taskId: string; delta: number; sample?: boolean }
 
 export interface Timer {
   kind: 'focus' | 'break'; targetMin: number | null; // null = 자유 타이머

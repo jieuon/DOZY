@@ -4,6 +4,8 @@ import type { Data, Prefs, ThemeId } from './types';
 import { STYLE_DESC, STYLE_LABEL, emptyData, defaultPrefs, fmtH } from './logic';
 import { getData, hasSample, loadSample, removeSample, replaceAll, storageOk, update, useData, useNow } from './store';
 import { ask, Character, charStateOf, toast } from './ui';
+import { AccountCard } from './account';
+import { useUI } from './ctx';
 
 export const THEMES: { id: ThemeId; name: string; c: [string, string, string, string] }[] = [
   { id: 'cream', name: 'Cream', c: ['#FBF6EF', '#F4ECE1', '#5A3526', '#F0953A'] },
@@ -48,7 +50,7 @@ const DayPattern = ({ p }: { p: Prefs }) => (
 );
 
 export const PrefsPage = () => {
-  const data = useData(); const p = data.prefs; const file = useRef<HTMLInputElement>(null);
+  const data = useData(); const p = data.prefs; const file = useRef<HTMLInputElement>(null); const ui = useUI();
   const copy = async () => {
     try { await navigator.clipboard.writeText(JSON.stringify(getData())); toast('데이터를 클립보드에 복사했어요. 메모 앱 등에 붙여넣어 보관하세요.'); }
     catch { toast('복사가 막혀 있어요. 다른 브라우저에서 시도해 주세요.'); }
@@ -60,6 +62,7 @@ export const PrefsPage = () => {
   };
   return (
     <div className="grid dash">
+      <AccountCard onLogin={ui.openLogin} />
       <section className="card c6 stack"><h2>작업 스타일</h2>
         <label className="field"><span>이름</span><input type="text" value={p.name} onChange={e => setP('name', e.target.value)} placeholder="홈 화면 인사에 쓰여요" /></label>
         <StyleChoices p={p} />
@@ -81,7 +84,7 @@ export const PrefsPage = () => {
       <section className="card c12 stack"><h2>컬러 테마</h2><ThemePicker value={p.theme} onPick={t => setP('theme', t)} />
         <p className="small muted" style={{ margin: 0 }}>과목 색은 테마와 별개로 유지돼요.</p></section>
       <section className="card c12 stack"><h2>데이터</h2>
-        <div className="alert info"><LuCloudOff /><div>{storageOk ? <>지금은 <b>이 브라우저에만</b> 저장돼요. 아이폰·맥·윈도우 동기화는 계정 연동(PHASE 04)부터 켜져요.</> : <>이 브라우저에서는 저장이 막혀 있어요. 새로고침하면 사라지니 데이터 복사로 보관하세요.</>}</div></div>
+        <div className="alert info"><LuCloudOff /><div>{storageOk ? <>모든 변경은 먼저 이 기기에 저장되고, 로그인하면 계정으로도 올라가요. 따로 백업해 두고 싶으면 데이터 복사를 쓰세요.</> : <>이 브라우저에서는 저장이 막혀 있어요. 새로고침하면 사라지니 데이터 복사로 보관하세요.</>}</div></div>
         <div className="row wrap">
           <button className="btn" onClick={copy}><LuCopy />데이터 복사(백업)</button>
           <button className="btn" onClick={() => file.current?.click()}><LuUpload />백업 파일 불러오기</button>
@@ -96,7 +99,7 @@ export const PrefsPage = () => {
 
 /* =================== 온보딩 =================== */
 export const Onboarding = () => {
-  const data = useData(); const p = data.prefs; const [step, setStep] = useState(0); const [sample, setSample] = useState(true);
+  const data = useData(); const p = data.prefs; const [step, setStep] = useState(0); const [sample, setSample] = useState(true); const ui = useUI();
   const finish = () => { if (sample && !hasSample(getData())) loadSample(); update(d => { d.prefs.onboarded = true; }); location.hash = sample ? 'home' : 'courses'; if (!sample) toast('과목과 시간표부터 등록해 볼까요?'); };
   return (
     <div className="ob"><div className="box">
@@ -109,6 +112,7 @@ export const Onboarding = () => {
           <button className={'choice' + (sample ? ' on' : '')} onClick={() => setSample(true)}><b>예시 데이터로 둘러보기</b><span>산업디자인 과목 5개와 과제 예시가 들어가요. 설정에서 한 번에 지울 수 있어요.</span></button>
           <button className={'choice' + (!sample ? ' on' : '')} onClick={() => setSample(false)}><b>처음부터 시작</b><span>내 과목과 시간표를 바로 등록해요.</span></button>
         </div>
+        <button className="btn ghost" style={{ justifySelf: 'start' }} onClick={ui.openLogin}>이미 계정이 있어요 · 로그인</button>
       </>}
       {step === 1 && <>
         <h1>어떻게 과제하는 편이에요?</h1>
@@ -122,7 +126,7 @@ export const Onboarding = () => {
         {step > 0 ? <button className="btn ghost" onClick={() => setStep(s => s - 1)}><LuChevronLeft />이전</button> : <span />}
         {step < 3 ? <button className="btn primary" onClick={() => setStep(s => s + 1)}>다음<LuArrowRight /></button> : <button className="btn primary" onClick={finish}>시작하기<LuArrowRight /></button>}
       </div>
-      <p className="small muted" style={{ margin: 0 }}>데이터는 지금 이 브라우저에만 저장돼요. 기기 간 동기화는 계정 연동 후 켜져요.</p>
+      <p className="small muted" style={{ margin: 0 }}>로그인하면 아이폰·맥북·윈도우가 같은 데이터를 써요. 설정에서 언제든 로그인할 수 있어요.</p>
     </div></div>
   );
 };

@@ -1,0 +1,13 @@
+# Supabase 무료 프로젝트가 7일간 쓰이지 않아 일시정지되는 것을 막기 위해 하루 한 번 작은 기록을 남겨요.
+name: Keep Supabase awake
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+jobs:
+  beat:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fsS -X POST "https://yvmqiftsavbrdgybtutn.supabase.co/rest/v1/rpc/dozy_heartbeat" \
+            -H "apikey: sb_publishable_ByZjJBBDQs9U_zKrFgHacg_Lr1GRz7w" -H "Content-Type: application/json" -d '{}'

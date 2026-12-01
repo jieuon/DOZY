@@ -36,9 +36,27 @@ fs.writeFileSync(path.join(dist, 'index.html'), page('DOZY', app,
 <meta name="theme-color" content="#FBF6EF">
 <link rel="icon" href="assets/brand/icon-cream-64.png">
 <link rel="apple-touch-icon" href="assets/brand/icon-cream-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DOZY">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">`));
 const pet = await bundle('pet.tsx');
 fs.writeFileSync(path.join(dist, 'pet.html'), page('Dozy', { js: pet.js, css: '' }, '<div id="root"></div>'));
 fs.cpSync(path.join(root, 'assets'), path.join(dist, 'assets'), { recursive: true });
+// PWA: 홈 화면 설치용 정보 + 오프라인에서도 열리게 하는 서비스 워커
+fs.writeFileSync(path.join(dist, 'manifest.webmanifest'), JSON.stringify({
+  name: 'DOZY', short_name: 'DOZY', lang: 'ko', start_url: './', scope: './', display: 'standalone',
+  background_color: '#FBF6EF', theme_color: '#FBF6EF',
+  icons: [{ src: 'assets/brand/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'assets/brand/icon-512.png', sizes: '512x512', type: 'image/png' }],
+}, null, 2));
+const version = Date.now().toString(36);
+fs.writeFileSync(path.join(dist, 'sw.js'), `const C='dozy-${version}';
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.webmanifest'])))});
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
+ if(e.request.mode==='navigate'||u.pathname.endsWith('.html')){e.respondWith(fetch(e.request).then(r=>{const k=r.clone();caches.open(C).then(c=>c.put(e.request,k));return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match('index.html'))));return}
+ e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(n=>{const k=n.clone();caches.open(C).then(c=>c.put(e.request,k));return n})))});
+`);
 console.log('dist/index.html', Math.round(fs.statSync(path.join(dist, 'index.html')).size / 1024), 'KB · dist/pet.html', Math.round(fs.statSync(path.join(dist, 'pet.html')).size / 1024), 'KB');

@@ -33,6 +33,7 @@ try {
 } catch { /* 무시 */ }
 
 export const getData = () => data;
+export const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 /** recipe는 복사본(draft)을 직접 고친다 */
 export const update = (recipe: (d: Data) => void) => {
   const draft = structuredClone(data); recipe(draft); data = draft; subs.forEach(f => f()); persist();
@@ -66,7 +67,7 @@ export const setDone = (taskId: string, subId: string, value: number) => update(
   if (!t || !s) return;
   const v = Math.max(0, Math.min(s.target, Math.round(value)));
   const delta = v - s.done; if (!delta) return;
-  s.done = v; d.units.push({ t: Date.now(), taskId, delta });
+  s.done = v; d.units.push({ id: uid(), t: Date.now(), taskId, delta });
   if (t.status === 'todo' && delta > 0) t.status = 'doing';
   const all = t.subtasks.length && t.subtasks.every(x => x.done >= x.target);
   if (all && t.status !== 'done') { t.status = 'done'; t.completedAt = Date.now(); d.lastDone = Date.now(); }
@@ -87,7 +88,8 @@ export interface Finished { kind: 'focus' | 'break'; minutes: number; taskId?: s
 const record = (d: Data, t: Timer, minutes: number): Session | null => {
   if (minutes < 1) return null;
   const task = d.tasks.find(x => x.id === t.taskId);
-  const s: Session = { id: uid(), kind: t.kind, taskId: t.taskId, subtaskId: t.subtaskId, courseId: task?.courseId, start: t.startedAt, minutes };
+  const s: Session = { id: `t-${t.startedAt}`, kind: t.kind, taskId: t.taskId, subtaskId: t.subtaskId, courseId: task?.courseId, start: t.startedAt, minutes };
+  if (d.sessions.some(x => x.id === s.id)) return null;
   d.sessions.push(s); return s;
 };
 /** 사용자가 종료: 지금까지 시간 기록 */
