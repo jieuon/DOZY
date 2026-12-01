@@ -82,7 +82,7 @@ const KO: Record<string, string> = {
   invalid_credentials: '이메일 또는 비밀번호가 맞지 않아요.', user_already_exists: '이미 가입된 이메일이에요. 로그인해 주세요.',
   email_not_confirmed: '이메일 인증이 필요하게 설정되어 있어요. 관리자(지은)에게 알려 주세요.', weak_password: '비밀번호는 6자 이상으로 해 주세요.',
   email_address_not_authorized: '가입 이메일을 보낼 수 없게 설정되어 있어요. 관리자(지은)에게 알려 주세요.', over_email_send_rate_limit: '잠시 후 다시 시도해 주세요.',
-  validation_failed: '이메일 형식을 확인해 주세요.',
+  validation_failed: '이메일 형식을 확인해 주세요.', signup_failed: '가입에 실패했어요. 잠시 후 다시 시도해 주세요.',
 };
 const ko = (e: any) => e instanceof Offline ? '인터넷에 연결할 수 없어요. 연결을 확인해 주세요.' : KO[e.code] || (/Invalid login/.test(e.message) ? KO.invalid_credentials : /already registered/.test(e.message) ? KO.user_already_exists : /at least 6/.test(e.message) ? KO.weak_password : e.message);
 export const signIn = async (email: string, password: string) => {
@@ -91,11 +91,10 @@ export const signIn = async (email: string, password: string) => {
   startAfterLogin();
 };
 export const signUp = async (email: string, password: string) => {
-  let b: any;
-  try { b = await call('/auth/v1/signup', { method: 'POST', body: JSON.stringify({ email, password }) }, false); }
+  // 서버 함수가 이메일 확인이 끝난 계정을 만들어 줘요 (무료 플랜은 인증 메일을 친구들에게 못 보내서)
+  try { await call('/functions/v1/signup', { method: 'POST', body: JSON.stringify({ email, password }) }, false); }
   catch (e) { throw new Error(ko(e)); }
-  if (!takeSession(b)) throw new Error('가입 확인 메일이 필요하게 설정되어 있어요. 관리자(지은)에게 알려 주세요.');
-  startAfterLogin();
+  await signIn(email, password);
 };
 export const signOut = async () => {
   try { await call('/auth/v1/logout', { method: 'POST' }); } catch { /* 오프라인이어도 로그아웃 */ }
