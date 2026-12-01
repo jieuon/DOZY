@@ -1,0 +1,8 @@
+node_modules/
+dist/
+release/
+build/*.icns
+.DS_Store
+tools/shot.mjs
+tools/pet-test.mjs
+tools/assets.py
