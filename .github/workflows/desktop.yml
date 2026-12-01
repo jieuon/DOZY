@@ -1,8 +1,10 @@
-# 태그(v0.1.0 등)를 올리면 GitHub 서버의 맥·윈도우 컴퓨터가 설치 파일을 만들어 Releases에 올려요.
+# main에 코드가 올라오면 GitHub 서버의 맥·윈도우 컴퓨터가 설치 파일을 만들어
+# Releases(package.json의 version, 예: v0.1.0)에 올려요. 새 버전을 내려면 version을 올리세요.
 name: Desktop build
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: ['src/**', 'desktop/**', 'assets/**', 'build/**', 'package.json', 'tools/**', '.github/workflows/**']
   workflow_dispatch:
 permissions:
   contents: write
@@ -21,7 +23,7 @@ jobs:
       - run: npm install
       - run: npm run build:web
       - name: Build installer
-        run: npx electron-builder ${{ startsWith(github.ref, 'refs/tags/') && '--publish always' || '--publish never' }}
+        run: npx electron-builder --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
