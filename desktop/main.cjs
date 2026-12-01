@@ -10,7 +10,7 @@ const SIZES = { s: 96, m: 128, l: 168 };
 const isMac = process.platform === 'darwin';
 
 let main = null, pet = null, tray = null, quitting = false, saveT = null;
-let cfg = { x: null, y: null, size: 'm', opacity: 1, alwaysOnTop: true, clickThrough: false, petVisible: true, openAtLogin: false };
+let cfg = { x: null, y: null, size: 'm', opacity: 1, alwaysOnTop: true, clickThrough: false, petVisible: false, petAsked: false, openAtLogin: false };
 const cfgPath = () => path.join(app.getPath('userData'), 'desktop.json');
 const loadCfg = () => { try { cfg = { ...cfg, ...JSON.parse(fs.readFileSync(cfgPath(), 'utf8')) }; } catch { /* 처음 실행 */ } };
 const saveCfg = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { fs.writeFileSync(cfgPath(), JSON.stringify(cfg)); } catch { /* 무시 */ } }, 300); };
@@ -70,7 +70,7 @@ const resizePet = () => {
   pet.setBounds({ x: Math.round(x + ow / 2 - w / 2), y: y + oh - h, width: w, height: h });
   pet.webContents.send('pet-settings', { size: s }); ensureOnScreen();
 };
-const setPetVisible = v => { cfg.petVisible = v; saveCfg(); if (!pet) return; v ? pet.showInactive() : pet.hide(); buildTray(); };
+const setPetVisible = v => { cfg.petVisible = v; cfg.petAsked = true; saveCfg(); if (pet) { v ? pet.showInactive() : pet.hide(); } buildTray(); if (main) main.webContents.send('pet-state', { visible: cfg.petVisible, asked: true }); };
 const showMain = taskId => { if (!main) return; main.show(); main.focus(); if (taskId) main.webContents.send('open-task', taskId); };
 
 const trayIcon = () => {
@@ -100,6 +100,9 @@ ipcMain.on('pet-drag', (_e, dx, dy) => { if (!pet) return; const [x, y] = pet.ge
 ipcMain.on('pet-drag-end', () => { if (!pet) return; ensureOnScreen(); const [x, y] = pet.getPosition(); cfg.x = x; cfg.y = y; saveCfg(); });
 ipcMain.on('pet-ready', () => { if (pet) pet.webContents.send('pet-settings', { size: petBox().s }); });
 ipcMain.on('open-main', (_e, taskId) => showMain(taskId));
+ipcMain.handle('app-version', () => app.getVersion());
+ipcMain.handle('pet-get', () => ({ visible: cfg.petVisible, asked: cfg.petAsked }));
+ipcMain.on('pet-set-visible', (_e, v) => setPetVisible(!!v));
 ipcMain.on('notify', (_e, { title, body }) => {
   if (Notification.isSupported()) new Notification({ title, body, icon: path.join(DIST, 'assets/brand/icon-cream-180.png'), silent: false }).show();
 });

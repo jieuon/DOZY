@@ -15,9 +15,9 @@ export type SyncStatus = 'off' | 'syncing' | 'ok' | 'offline' | 'error';
 interface State { status: SyncStatus; email?: string; lastSync?: number; error?: string }
 
 const LS = 'dozy:sync';
-const COLS: [table: string, field: 'courses' | 'events' | 'tasks' | 'sessions' | 'units' | 'templates' | 'aiServices'][] = [
+const COLS: [table: string, field: 'courses' | 'events' | 'tasks' | 'sessions' | 'units' | 'templates' | 'aiServices' | 'pins'][] = [
   ['courses', 'courses'], ['personal_events', 'events'], ['assignments', 'tasks'], ['focus_sessions', 'sessions'],
-  ['unit_logs', 'units'], ['templates', 'templates'], ['ai_services', 'aiServices'],
+  ['unit_logs', 'units'], ['templates', 'templates'], ['ai_services', 'aiServices'], ['plan_pins', 'pins'],
 ];
 const TABLES = [...COLS.map(c => c[0]), 'profiles', 'active_timers'];
 
@@ -180,3 +180,27 @@ export const startSync = () => {
   if (P.session) syncNow();
 };
 export const isLoggedIn = () => !!P.session;
+
+/* ---------- 첨부 파일 (Supabase Storage, 각자 자기 폴더만) ---------- */
+export const currentUserId = () => P.session?.user.id;
+const storageFetch = async (path: string, init: RequestInit) => {
+  if (!P.session) throw new Error('로그인하면 첨부할 수 있어요.');
+  if (P.session.expires_at - 60 < Date.now() / 1000) await refresh();
+  let r: Response;
+  try { r = await fetch(SUPABASE_URL + '/storage/v1' + path, { ...init, headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${P.session!.access_token}`, ...(init.headers as any) } }); }
+  catch { throw new Error('인터넷에 연결할 수 없어요.'); }
+  const body = await r.json().catch(() => null);
+  if (!r.ok) throw new Error(body?.message || body?.error || `업로드 실패 (${r.status})`);
+  return body;
+};
+export const uploadFile = (path: string, blob: Blob) =>
+  storageFetch(`/object/attachments/${path.split('/').map(encodeURIComponent).join('/')}`, { method: 'POST', body: blob, headers: { 'Content-Type': blob.type || 'application/octet-stream', 'x-upsert': 'false' } });
+const signCache = new Map<string, { url: string; until: number }>();
+export const signedUrl = async (path: string) => {
+  const c = signCache.get(path); if (c && c.until > Date.now()) return c.url;
+  const b = await storageFetch(`/object/sign/attachments/${path.split('/').map(encodeURIComponent).join('/')}`, { method: 'POST', body: JSON.stringify({ expiresIn: 3600 }), headers: { 'Content-Type': 'application/json' } });
+  const url = SUPABASE_URL + '/storage/v1' + (b.signedURL || b.signedUrl);
+  signCache.set(path, { url, until: Date.now() + 50 * 60e3 }); return url;
+};
+export const deleteFile = (path: string) =>
+  storageFetch('/object/attachments', { method: 'DELETE', body: JSON.stringify({ prefixes: [path] }), headers: { 'Content-Type': 'application/json' } });

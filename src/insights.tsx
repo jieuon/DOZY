@@ -4,6 +4,7 @@ import type { Data, Session } from './types';
 import { addDays, DAY, estimateOf, fmtH, fmtHShort, startOfDay, startOfWeek, unitsDone, unitsTotal, wd, ymd } from './logic';
 import { useData, useNow } from './store';
 import { Bar, Ring } from './ui';
+import { Achievements } from './rewards';
 
 const inRange = (s: { start: number } | { t: number }, a: number, b: number) => { const x = 'start' in s ? s.start : s.t; return x >= a && x < b; };
 const focusIn = (d: Data, a: number, b: number) => d.sessions.filter(s => s.kind === 'focus' && inRange(s, a, b));
@@ -26,18 +27,18 @@ const CourseBars = ({ rows, total }: { rows: ReturnType<typeof byCourse>; total:
 };
 
 export const InsightsPage = () => {
-  const [tab, setTab] = useState<'week' | 'month'>('week'); const [off, setOff] = useState(0); const now = useNow(60000);
+  const [tab, setTab] = useState<'week' | 'month' | 'ach'>('week'); const [off, setOff] = useState(0); const now = useNow(60000);
   const label = tab === 'week' ? (() => { const ws = addDays(startOfWeek(now), off * 7); return `${ws.getMonth() + 1}/${ws.getDate()} – ${addDays(ws, 6).getMonth() + 1}/${addDays(ws, 6).getDate()}`; })()
     : (() => { const m = new Date(now.getFullYear(), now.getMonth() + off, 1); return `${m.getFullYear()}년 ${m.getMonth() + 1}월`; })();
   return (
     <div className="stack" style={{ gap: 16 }}>
       <div className="row wrap between">
-        <div className="seg"><button className={tab === 'week' ? 'on' : ''} onClick={() => { setTab('week'); setOff(0); }}>주간</button><button className={tab === 'month' ? 'on' : ''} onClick={() => { setTab('month'); setOff(0); }}>월간</button></div>
-        <div className="row"><button className="btn icon sm" aria-label="이전" onClick={() => setOff(o => o - 1)}><LuChevronLeft /></button>
+        <div className="seg"><button className={tab === 'week' ? 'on' : ''} onClick={() => { setTab('week'); setOff(0); }}>주간</button><button className={tab === 'month' ? 'on' : ''} onClick={() => { setTab('month'); setOff(0); }}>월간</button><button className={tab === 'ach' ? 'on' : ''} onClick={() => setTab('ach')}>성취</button></div>
+        {tab !== 'ach' && <div className="row"><button className="btn icon sm" aria-label="이전" onClick={() => setOff(o => o - 1)}><LuChevronLeft /></button>
           <b className="num" style={{ minWidth: 120, textAlign: 'center' }}>{label}</b>
-          <button className="btn icon sm" aria-label="다음" disabled={off >= 0} onClick={() => setOff(o => Math.min(0, o + 1))}><LuChevronRight /></button></div>
+          <button className="btn icon sm" aria-label="다음" disabled={off >= 0} onClick={() => setOff(o => Math.min(0, o + 1))}><LuChevronRight /></button></div>}
       </div>
-      {tab === 'week' ? <Weekly off={off} now={now} /> : <Monthly off={off} now={now} />}
+      {tab === 'week' ? <Weekly off={off} now={now} /> : tab === 'month' ? <Monthly off={off} now={now} /> : <AchTab />}
     </div>
   );
 };
@@ -126,3 +127,5 @@ const Monthly = ({ off, now }: { off: number; now: Date }) => {
   );
 };
 export { startOfDay };
+
+const AchTab = () => { const d = useData(); return <Achievements d={d} />; };

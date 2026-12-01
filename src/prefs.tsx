@@ -5,16 +5,19 @@ import { STYLE_DESC, STYLE_LABEL, emptyData, defaultPrefs, fmtH } from './logic'
 import { getData, hasSample, loadSample, removeSample, replaceAll, storageOk, update, useData, useNow } from './store';
 import { ask, Character, charStateOf, toast } from './ui';
 import { AccountCard } from './account';
+import { PetToggleCard } from './petprompt';
+import { BadgeGrid, levelOf, xpOf } from './rewards';
+import { askNotify, notifyPermission, notifySupported, show } from './notify';
 import { useUI } from './ctx';
 
 export const THEMES: { id: ThemeId; name: string; c: [string, string, string, string] }[] = [
-  { id: 'cream', name: 'Cream', c: ['#FBF6EF', '#F4ECE1', '#5A3526', '#F0953A'] },
-  { id: 'peach', name: 'Peach', c: ['#FFF5F1', '#FFE9E1', '#D9654C', '#F29A3C'] },
-  { id: 'lavender', name: 'Lavender', c: ['#F6F4FD', '#ECE8FB', '#6E5CCB', '#F0953A'] },
-  { id: 'matcha', name: 'Matcha', c: ['#F3F6EF', '#E6EEDD', '#5D7F4B', '#E8913A'] },
-  { id: 'sky', name: 'Sky', c: ['#F1F6FD', '#E2ECFA', '#3F78CF', '#F0953A'] },
-  { id: 'butter', name: 'Butter', c: ['#FFFBEA', '#FBF2CB', '#E2B33B', '#E8913A'] },
-  { id: 'night', name: 'Night', c: ['#1C1A21', '#302C37', '#E9B884', '#F0A25A'] },
+  { id: 'cream', name: 'Cream', c: ['#F7F5F2', '#F2EFEB', '#2E2420', '#E8833A'] },
+  { id: 'peach', name: 'Peach', c: ['#FBF6F4', '#F7EEEA', '#D4664E', '#E8833A'] },
+  { id: 'lavender', name: 'Lavender', c: ['#F7F6FB', '#EFEDF7', '#6A5BC4', '#E8833A'] },
+  { id: 'matcha', name: 'Matcha', c: ['#F5F7F3', '#EDF1E9', '#4F7543', '#E8833A'] },
+  { id: 'sky', name: 'Sky', c: ['#F4F7FB', '#ECF1F8', '#2F6BC6', '#E8833A'] },
+  { id: 'butter', name: 'Butter', c: ['#FBF9F1', '#F5F1E2', '#B98A16', '#E8833A'] },
+  { id: 'night', name: 'Night', c: ['#17161A', '#2A282F', '#E9B884', '#F0A25A'] },
 ];
 const setP = <K extends keyof Prefs>(k: K, v: Prefs[K]) => update(d => { d.prefs[k] = v; });
 
@@ -63,13 +66,14 @@ export const PrefsPage = () => {
   return (
     <div className="grid dash">
       <AccountCard onLogin={ui.openLogin} />
+      <PetToggleCard />
       <section className="card c6 stack"><h2>작업 스타일</h2>
         <label className="field"><span>이름</span><input type="text" value={p.name} onChange={e => setP('name', e.target.value)} placeholder="홈 화면 인사에 쓰여요" /></label>
         <StyleChoices p={p} />
         <div className="field"><span>집중이 잘되는 시간대</span><Seg value={p.focusTime} onChange={v => setP('focusTime', v)} opts={[['morning', '오전'], ['afternoon', '오후'], ['evening', '저녁'], ['night', '밤']]} /></div>
         <div className="field"><span>과제 세분화 정도</span><Seg value={p.split} onChange={v => setP('split', v)} opts={[['low', '크게'], ['mid', '보통'], ['high', '잘게']]} /></div>
         <div className="field"><span>알림 빈도</span><Seg value={p.notify} onChange={v => setP('notify', v)} opts={[['low', '적게'], ['mid', '보통'], ['high', '자주']]} />
-          <span className="hint">알림은 앱 설치(PHASE 04)·데스크톱 앱(PHASE 07) 이후 이 설정대로 보내요.</span></div>
+          <NotifyRow /></div>
       </section>
       <section className="card c6 stack"><h2>하루 패턴</h2><DayPattern p={p} /></section>
       <section className="card c6 stack"><h2>집중 타이머 기본값</h2>
@@ -105,9 +109,8 @@ export const Onboarding = () => {
     <div className="ob"><div className="box">
       <div className="row between"><img className="logo" src="assets/brand/logo.png" alt="DOZY" />{step > 0 && <div className="steps" style={{ width: 120 }}>{[1, 2, 3].map(i => <i key={i} className={i <= step ? 'on' : ''} />)}</div>}</div>
       {step === 0 && <>
-        <div style={{ display: 'grid', justifyItems: 'center' }}><Character state="idle" reduce={p.reduceMotion} size={168} /></div>
         <h1>작은 노력들이 쌓여<br />나만의 하루를 완성해요</h1>
-        <p className="muted" style={{ margin: 0 }}>시간표와 생활 패턴을 바탕으로 과제를 언제 얼마나 할 수 있는지 계산하고, Dozy가 집중하는 동안 곁에 있어요.</p>
+        <p className="muted" style={{ margin: 0 }}>시간표와 생활 패턴으로 과제를 언제 얼마나 할 수 있는지 계산하고, 오늘 할 일을 정리해 드려요.</p>
         <div className="choices">
           <button className={'choice' + (sample ? ' on' : '')} onClick={() => setSample(true)}><b>예시 데이터로 둘러보기</b><span>산업디자인 과목 5개와 과제 예시가 들어가요. 설정에서 한 번에 지울 수 있어요.</span></button>
           <button className={'choice' + (!sample ? ' on' : '')} onClick={() => setSample(false)}><b>처음부터 시작</b><span>내 과목과 시간표를 바로 등록해요.</span></button>
@@ -134,18 +137,30 @@ export const Onboarding = () => {
 /* =================== 마이룸 =================== */
 export const RoomPage = () => {
   const data = useData(); const now = useNow(1000); const ch = charStateOf(data, now, null);
-  const total = data.sessions.filter(s => s.kind === 'focus').reduce((a, s) => a + s.minutes, 0);
-  const done = data.tasks.filter(t => t.status === 'done').length;
+  const { xp, focus, done } = xpOf(data); const L = levelOf(xp);
   return (
     <div className="grid dash">
       <section className="c8"><div className="room"><img className="rm pixel" src="assets/rooms/room-default-sm.png" alt="Dozy의 아이소메트릭 픽셀 작업실" />
         <Character state={ch.state} reduce={data.prefs.reduceMotion} size={96} className="dozy" /></div></section>
       <section className="card c4 stack"><h2>{data.prefs.charName}의 방</h2>
         <p style={{ margin: 0 }}>{ch.say}</p>
-        <div className="kpi" style={{ border: 0, padding: 0 }}><span className="label">지금까지 함께한 집중</span><span className="mid num">{fmtH(total)}</span></div>
-        <div className="kpi" style={{ border: 0, padding: 0 }}><span className="label">완료한 과제</span><span className="mid num">{done}개</span></div>
-        <div className="alert info"><div className="small">경험치, 보상, 가구 해금은 PHASE 06에서 추가돼요. 쉬거나 과제를 못 끝내도 쌓인 기록은 줄어들지 않아요.</div></div>
+        <div className="row" style={{ alignItems: 'baseline', gap: 8 }}><span className="big num">Lv.{L.lv}</span><span className="muted num">{xp.toLocaleString()} XP</span></div>
+        <div className="bar thick"><i style={{ width: `${L.ratio * 100}%` }} /></div>
+        <div className="small muted num">다음 레벨까지 {L.next - xp} XP · 함께한 집중 {fmtH(focus)} · 완료 과제 {done}개</div>
+        <p className="small muted" style={{ margin: 0 }}>쉬거나 과제를 못 끝내도 경험치는 줄지 않아요. 가구 꾸미기는 가구별 그림이 준비되면 추가할게요.</p>
       </section>
+      <section className="card c12 stack"><h2>획득한 배지</h2><BadgeGrid d={data} /></section>
     </div>
   );
+};
+
+const NotifyRow = () => {
+  const [perm, setPerm] = useState(notifyPermission());
+  if (!notifySupported()) return <span className="hint">이 브라우저는 알림을 지원하지 않아요. 아이폰은 홈 화면에 추가한 DOZY에서 켤 수 있어요.</span>;
+  return <div className="row wrap" style={{ gap: 8 }}>
+    {perm === 'granted' ? <span className="hint">알림 켜짐 · 마감 전과 타이머 종료 때 알려요 (앱이 켜져 있을 때)</span>
+      : perm === 'denied' ? <span className="hint">알림이 차단되어 있어요. 기기 설정에서 DOZY 알림을 허용해 주세요.</span>
+      : <button className="btn sm" onClick={async () => setPerm(await askNotify() as any)}>알림 켜기</button>}
+    {perm === 'granted' && <button className="btn sm ghost" onClick={() => show('DOZY 알림 테스트', '이렇게 알려 드려요')}>테스트</button>}
+  </div>;
 };

@@ -12,6 +12,8 @@ export interface DozyDesktop {
   onOpenTask: (cb: (taskId: string) => void) => void;
   onOpenAI?: (cb: (taskId: string) => void) => void;
   notify: (title: string, body: string) => void;
+  petState: { get: () => Promise<{ visible: boolean; asked: boolean }>; set: (v: boolean) => void; onChange: (cb: (s: { visible: boolean; asked: boolean }) => void) => void };
+  version: () => Promise<string>;
   pet: {
     dragBy: (dx: number, dy: number) => void; dragEnd: () => void;
     openMenu: (s: PetSummary) => void;

@@ -3,6 +3,8 @@ import { LuChevronLeft, LuChevronRight, LuPlus, LuTrash2, LuPencil, LuClock, LuM
 import type { Course, PersonalEvent } from './types';
 import { addDays, blocksFor, COURSE_COLORS, DAY, EVENT_LABEL, fmtH, parseLocal, startOfDay, startOfWeek, toMin, uid, wd, ymd } from './logic';
 import { update, useData, useNow } from './store';
+import { buildPlan, type PlanBlock } from './planner';
+import { fromMin } from './logic';
 import { useUI } from './ctx';
 import { ask, CourseTag, Modal, toast } from './ui';
 import { TaskRow } from './tasks';
@@ -50,6 +52,17 @@ const lanes = <T extends { start: number; end: number }>(bs: T[]) => {
 };
 const WeekGrid = ({ ws, onEvent, onCourse }: { ws: Date; onEvent: (id: string) => void; onCourse: (id: string) => void }) => {
   const data = useData(); const now = useNow(60000); const ui = useUI();
+  const plan = React.useMemo(() => buildPlan(data, now), [data, now]);
+  const [drag, setDrag] = useState<{ b: PlanBlock; x0: number; y0: number; dx: number; dy: number; colW: number } | null>(null);
+  const [sel, setSel] = useState<PlanBlock | null>(null);
+  const drop = (b: PlanBlock, dx: number, dy: number, colW: number) => {
+    const shiftD = Math.round(dx / colW), shiftM = Math.round((dy / HPX) * 60 / 15) * 15;
+    const len = b.end - b.start; const [y, m, dd] = b.date.split('-').map(Number);
+    const date = ymd(addDays(new Date(y, m - 1, dd), shiftD)); const start = Math.max(0, Math.min(24 * 60 - len, b.start + shiftM));
+    update(d => { d.pins ??= []; const v = { taskId: b.taskId, date, start: fromMin(start), end: fromMin(start + len) };
+      const i = b.pinId ? d.pins.findIndex(x => x.id === b.pinId) : -1; if (i >= 0) d.pins[i] = { ...d.pins[i], ...v }; else d.pins.push({ id: uid(), ...v }); });
+    toast('계획을 옮겼어요. 나머지는 자동으로 다시 맞춰요');
+  };
   const days = Array.from({ length: 7 }, (_, i) => addDays(ws, i));
   const all = days.map(d => blocksFor(d, data.courses, data.events));
   const flat = all.flat();
@@ -74,6 +87,14 @@ const WeekGrid = ({ ws, onEvent, onCourse }: { ws: Date; onEvent: (id: string) =
                 <button key={b.id} className={'blk ' + b.kind} style={{ left: `calc(${(l / n) * 100}% + 3px)`, width: `calc(${100 / n}% - 6px)`, right: 'auto', top: y(b.start), height: Math.max(20, y(b.end) - y(b.start) - 2), background: b.kind === 'class' ? b.color : undefined, border: b.kind === 'class' ? 0 : undefined, textAlign: 'left', cursor: 'pointer' }}
                   onClick={() => b.kind === 'class' ? onCourse(b.ref!) : onEvent(b.id)}>
                   <b>{b.title}</b>{b.end - b.start >= 60 && <span>{b.sub}</span>}</button>))}
+              {plan.blocks.filter(b => b.date === key).map(b => { const t = data.tasks.find(x => x.id === b.taskId); const c = data.courses.find(x => x.id === t?.courseId); const dragging = drag?.b.id === b.id;
+                return <div key={b.id} className={'blk plan' + (b.pinned ? ' pinned' : '')} role="button" tabIndex={0} aria-label={`${t?.title} 작업 계획 ${fromMin(b.start)}–${fromMin(b.end)}`}
+                  style={{ top: y(b.start), height: Math.max(20, y(b.end) - y(b.start) - 2), borderColor: c?.color, transform: dragging ? `translate(${drag!.dx}px, ${drag!.dy}px)` : undefined, zIndex: dragging ? 5 : 1 }}
+                  onPointerDown={e => { (e.currentTarget as Element).setPointerCapture(e.pointerId); setDrag({ b, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, colW: (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect().width }); }}
+                  onPointerMove={e => drag?.b.id === b.id && setDrag({ ...drag, dx: e.clientX - drag.x0, dy: e.clientY - drag.y0 })}
+                  onPointerUp={() => { const g = drag; setDrag(null); if (!g) return; if (Math.abs(g.dx) + Math.abs(g.dy) < 6) setSel(b); else drop(b, g.dx, g.dy, g.colW); }}
+                  onKeyDown={e => e.key === 'Enter' && setSel(b)}>
+                  <b>{t?.title}</b>{b.end - b.start >= 45 && <span>{b.label}</span>}</div>; })}
               {dues.map(t => { const m = toMin(t.due.slice(11)); return (
                 <button key={t.id} className="due" style={{ top: Math.min(H - 24, Math.max(0, y(m) - 22)), border: 0, textAlign: 'left' }} onClick={() => ui.openTask(t.id)} title={t.title}>마감 {t.title}</button>); })}
               {key === todayKey && <div className="now" style={{ top: y(now.getHours() * 60 + now.getMinutes()) }} />}

@@ -8,6 +8,12 @@ contextBridge.exposeInMainWorld('dozyDesktop', {
   onOpenTask: cb => ipcRenderer.on('open-task', (_e, id) => cb(id)),
   onOpenAI: cb => ipcRenderer.on('open-ai', (_e, id) => cb(id)),
   notify: (title, body) => ipcRenderer.send('notify', { title, body }),
+  petState: {
+    get: () => ipcRenderer.invoke('pet-get'),
+    set: visible => ipcRenderer.send('pet-set-visible', visible),
+    onChange: cb => ipcRenderer.on('pet-state', (_e, s) => cb(s)),
+  },
+  version: () => ipcRenderer.invoke('app-version'),
   pet: {
     dragBy: (dx, dy) => ipcRenderer.send('pet-drag', dx, dy),
     dragEnd: () => ipcRenderer.send('pet-drag-end'),

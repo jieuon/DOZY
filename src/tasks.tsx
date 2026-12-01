@@ -4,6 +4,9 @@ import type { Subtask, Task } from './types';
 import { BASE_TEMPLATES, ddayLabel, estimateOf, fmtDue, fmtH, isLocked, nextSubtask, parseNotice, progress, rankTasks, remainingMin, subRatio, subtasksFromTemplate, templateFromTask, uid, unitsDone, unitsTotal, ymd, addDays } from './logic';
 import { setDone, update, useData, useNow } from './store';
 import { useUI } from './ctx';
+import { Attachments } from './attach';
+import { buildPlan } from './planner';
+import { fromMin } from './logic';
 import { ask, Bar, CourseTag, DDay, Modal, Ring, Stepper, toast } from './ui';
 
 const blank = (courseId?: string): Task => ({
@@ -128,7 +131,7 @@ export const TaskForm = ({ id, preset, onClose }: { id: string | 'new'; preset?:
             <label className="field"><span>파일 용량 제한</span><input type="text" value={t.sizeLimit} onChange={e => set('sizeLimit', e.target.value)} placeholder="50MB" /></label>
           </div>
           <label className="field"><span>교수님 피드백</span><textarea value={t.feedback} onChange={e => set('feedback', e.target.value)} /></label>
-          <p className="small muted" style={{ margin: 0 }}>참고 이미지·파일 첨부는 계정 연동(PHASE 04)에서 추가돼요. AI 대화 링크는 과제 상세의 'AI 작업'에서 저장해요.</p>
+          <p className="small muted" style={{ margin: 0 }}>참고 이미지·파일은 과제 상세에서 첨부해요(로그인 필요). AI 대화 링크는 과제 상세의 'AI 작업'에서 저장해요.</p>
         </div>
       </details>
       {err && <div className="alert bad" role="alert">{err}</div>}
@@ -185,6 +188,9 @@ export const TaskDetail = ({ id, onClose }: { id: string; onClose: () => void })
             </div>);
         })}
       </div>
+      {t.status !== 'done' && (() => { const nb = buildPlan(data, now).blocks.filter(b => b.taskId === t.id).slice(0, 3);
+        return nb.length ? <div className="alert info"><LuArrowRight /><div className="small">다음 작업 계획: {nb.map(b => `${b.date.slice(5).replace('-', '/')} ${fromMin(b.start)}–${fromMin(b.end)}`).join(' · ')}</div></div> : null; })()}
+      <Attachments t={t} />
       {info.length > 0 && <div className="card stack" style={{ gap: 10 }}>
         {info.map(([k, v]) => <div key={k}><div className="label">{k}</div><div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{v}</div></div>)}
       </div>}

@@ -22,8 +22,10 @@ export interface Task {
   importance: 1 | 2 | 3; difficulty: 1 | 2 | 3; estimate: number; // hours
   status: 'todo' | 'doing' | 'done'; weighted: boolean;
   submitLink: string; fileName: string; fileFormat: string; sizeLimit: string; feedback: string;
-  subtasks: Subtask[]; createdAt: number; completedAt?: number; sample?: boolean; aiLinks?: AiLink[];
+  subtasks: Subtask[]; createdAt: number; completedAt?: number; sample?: boolean; aiLinks?: AiLink[]; attachments?: Attachment[];
 }
+
+export interface Attachment { id: string; path: string; name: string; type: string; size: number; createdAt: number }
 
 export interface AiLink { id: string; service: string; url: string; memo: string; createdAt: number }
 export interface AiService { id: string; name: string; url: string; custom?: boolean }
@@ -52,7 +54,10 @@ export interface Prefs {
 export interface Data {
   v: 1; prefs: Prefs; courses: Course[]; events: PersonalEvent[]; tasks: Task[];
   sessions: Session[]; units: UnitLog[]; timer: Timer | null; lastDone?: number;
-  templates: Template[]; aiServices?: AiService[];
+  templates: Template[]; aiServices?: AiService[]; pins?: PlanPin[];
 }
+
+/** 사용자가 캘린더에서 직접 옮겨 고정한 작업 블록 */
+export interface PlanPin { id: string; taskId: string; date: string; start: string; end: string }
 
 export interface Template { id: string; name: string; subtasks: { name: string; target: number; hours?: number; dep?: number }[]; custom?: boolean }

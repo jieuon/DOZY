@@ -14,6 +14,10 @@ import { InsightsPage } from './insights';
 import { AIModal } from './ai';
 import { LoginModal, SyncBadge } from './account';
 import { startSync } from './sync';
+import { PetPrompt } from './petprompt';
+import { show, startNotify } from './notify';
+import { UpdateBanner } from './update';
+startNotify();
 startSync();
 // 홈 화면 앱(PWA)용 오프라인 캐시: 실제 웹 주소에서만 등록 (미리보기·데스크톱 앱에서는 건너뜀)
 try { if (location.protocol === 'https:' && /github\.io$/.test(location.hostname) && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js'); } catch { /* 무시 */ }
@@ -49,7 +53,7 @@ const App = () => {
   useEffect(() => { document.documentElement.dataset.dzTheme = data.prefs.theme; }, [data.prefs.theme]);
   useEffect(() => { desk?.onOpenTask(id => { setDetail(id); }); desk?.onOpenAI?.(id => { setDetail(null); setAI(id); }); }, []);
   const onFinish = useCallback((f: Finished) => {
-    if (desk && f.completed) desk.notify(f.kind === 'focus' ? `${f.minutes}분 집중 완료` : '휴식 끝', f.kind === 'focus' ? '수고했어요. 잠깐 쉬어 갈까요?' : '다시 집중해 볼까요?');
+    if (f.completed) show(f.kind === 'focus' ? `${f.minutes}분 집중 완료` : '휴식 끝', f.kind === 'focus' ? '수고했어요. 잠깐 쉬어 갈까요?' : '다시 집중해 볼까요?');
     setFinished(f); if (f.kind === 'focus') { setFlash(f.completed ? 'alarm' : 'cheer'); setTimeout(() => setFlash(null), 6000); } }, []);
   useEffect(() => { const f = checkTimer(); if (f) onFinish(f); }, [now, onFinish]);
   useEffect(() => { document.title = data.timer ? `${timerText(data, now.getTime())} · DOZY` : 'DOZY'; }, [data, now]);
@@ -75,7 +79,7 @@ const App = () => {
           <img className="logo" src="assets/brand/logo.png" alt="DOZY" />
           {NAV.map(n => <button key={n.id} className={'nav' + (page === n.id ? ' on' : '')} aria-current={page === n.id ? 'page' : undefined} onClick={() => ui.go(n.id)}><n.Icon />{n.label}
             {n.id === 'focus' && data.timer && <span className="num small" style={{ marginLeft: 'auto', fontWeight: 700 }}>{timerText(data, now.getTime())}</span>}</button>)}
-          <div style={{ marginTop: 'auto' }}><SyncBadge onLogin={() => setLogin(true)} /></div>
+          <div style={{ marginTop: 'auto', display: 'grid', gap: 8 }}><UpdateBanner /><SyncBadge onLogin={() => setLogin(true)} /></div>
         </nav>
         <main className="main">
           <header className="top">
@@ -109,6 +113,7 @@ const App = () => {
       {login && <LoginModal onClose={() => setLogin(false)} />}
       {ai && <AIModal taskId={ai} onClose={() => setAI(null)} />}
       {finished && <FinishDialog f={finished} onClose={() => setFinished(null)} />}
+      <PetPrompt />
       <DialogHost />
     </UICtx.Provider>
   );

@@ -30,7 +30,15 @@ const page = (title, { js, css }, body, extraHead = '') => `<!DOCTYPE html>
 <style>${css}</style></head>
 <body>${body}<script>${js}</script></body></html>`;
 
+// Pretendard 폰트: CI에서는 npm 패키지에서 복사, 없으면 시스템 폰트 사용
+let fontCss = '';
+try {
+  const src = path.join(root, 'node_modules/pretendard/dist/web/variable/woff2/PretendardVariable.woff2');
+  if (fs.existsSync(src)) { fs.mkdirSync(path.join(dist, 'assets/fonts'), { recursive: true }); fs.copyFileSync(src, path.join(dist, 'assets/fonts/PretendardVariable.woff2'));
+    fontCss = `@font-face{font-family:'Pretendard Variable';font-weight:45 920;font-style:normal;font-display:swap;src:url(assets/fonts/PretendardVariable.woff2) format('woff2-variations')}`; }
+} catch { /* 무시 */ }
 const app = await bundle('app.tsx');
+app.css = fontCss + app.css;
 fs.writeFileSync(path.join(dist, 'index.html'), page('DOZY', app,
   '<div id="root"><p style="padding:40px;font-family:sans-serif;color:#8C7768">DOZY를 불러오는 중…</p></div>', `
 <meta name="theme-color" content="#FBF6EF">
@@ -40,11 +48,10 @@ fs.writeFileSync(path.join(dist, 'index.html'), page('DOZY', app,
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="DOZY">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">`));
+`));
 const pet = await bundle('pet.tsx');
 fs.writeFileSync(path.join(dist, 'pet.html'), page('Dozy', { js: pet.js, css: '' }, '<div id="root"></div>'));
-fs.cpSync(path.join(root, 'assets'), path.join(dist, 'assets'), { recursive: true });
+fs.cpSync(path.join(root, 'assets'), path.join(dist, 'assets'), { recursive: true, force: false });
 // PWA: 홈 화면 설치용 정보 + 오프라인에서도 열리게 하는 서비스 워커
 fs.writeFileSync(path.join(dist, 'manifest.webmanifest'), JSON.stringify({
   name: 'DOZY', short_name: 'DOZY', lang: 'ko', start_url: './', scope: './', display: 'standalone',
