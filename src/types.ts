@@ -22,8 +22,11 @@ export interface Task {
   importance: 1 | 2 | 3; difficulty: 1 | 2 | 3; estimate: number; // hours
   status: 'todo' | 'doing' | 'done'; weighted: boolean;
   submitLink: string; fileName: string; fileFormat: string; sizeLimit: string; feedback: string;
-  subtasks: Subtask[]; createdAt: number; completedAt?: number; sample?: boolean;
+  subtasks: Subtask[]; createdAt: number; completedAt?: number; sample?: boolean; aiLinks?: AiLink[];
 }
+
+export interface AiLink { id: string; service: string; url: string; memo: string; createdAt: number }
+export interface AiService { id: string; name: string; url: string; custom?: boolean }
 
 export interface Session {
   id: string; kind: 'focus' | 'break'; taskId?: string; subtaskId?: string; courseId?: string;
@@ -49,7 +52,7 @@ export interface Prefs {
 export interface Data {
   v: 1; prefs: Prefs; courses: Course[]; events: PersonalEvent[]; tasks: Task[];
   sessions: Session[]; units: UnitLog[]; timer: Timer | null; lastDone?: number;
-  templates: Template[];
+  templates: Template[]; aiServices?: AiService[];
 }
 
 export interface Template { id: string; name: string; subtasks: { name: string; target: number; hours?: number; dep?: number }[]; custom?: boolean }

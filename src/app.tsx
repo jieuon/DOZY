@@ -11,6 +11,7 @@ import { TasksPage, TaskDetail, TaskForm } from './tasks';
 import { FocusPage, FinishDialog } from './focus';
 import { CalendarPage, CoursesPage } from './schedule';
 import { InsightsPage } from './insights';
+import { AIModal } from './ai';
 import { Onboarding, PrefsPage, RoomPage } from './prefs';
 import './styles.css';
 
@@ -36,10 +37,11 @@ const App = () => {
   const [finished, setFinished] = useState<Finished | null>(null);
   const [flash, setFlash] = useState<'alarm' | 'cheer' | null>(null);
   const [more, setMore] = useState(false);
+  const [ai, setAI] = useState<string | null>(null);
 
   useEffect(() => { const f = () => { setPage(valid(location.hash.slice(1))); window.scrollTo(0, 0); }; window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
   useEffect(() => { document.documentElement.dataset.dzTheme = data.prefs.theme; }, [data.prefs.theme]);
-  useEffect(() => { desk?.onOpenTask(id => { setDetail(id); }); }, []);
+  useEffect(() => { desk?.onOpenTask(id => { setDetail(id); }); desk?.onOpenAI?.(id => { setDetail(null); setAI(id); }); }, []);
   const onFinish = useCallback((f: Finished) => {
     if (desk && f.completed) desk.notify(f.kind === 'focus' ? `${f.minutes}분 집중 완료` : '휴식 끝', f.kind === 'focus' ? '수고했어요. 잠깐 쉬어 갈까요?' : '다시 집중해 볼까요?');
     setFinished(f); if (f.kind === 'focus') { setFlash(f.completed ? 'alarm' : 'cheer'); setTimeout(() => setFlash(null), 6000); } }, []);
@@ -50,6 +52,7 @@ const App = () => {
     go: p => { location.hash = p; setMore(false); },
     openTask: id => setDetail(id),
     editTask: (id, preset) => setForm({ id, preset }),
+    openAI: id => setAI(id),
     startFocus: (taskId, subtaskId) => { setFocusPreset({ taskId, subtaskId, n: Date.now() }); location.hash = 'focus'; },
   }), []);
 
@@ -96,6 +99,7 @@ const App = () => {
       </Modal>}
       {detail && <TaskDetail id={detail} onClose={() => setDetail(null)} />}
       {form && <TaskForm id={form.id} preset={form.preset} onClose={() => setForm(null)} />}
+      {ai && <AIModal taskId={ai} onClose={() => setAI(null)} />}
       {finished && <FinishDialog f={finished} onClose={() => setFinished(null)} />}
       <DialogHost />
     </UICtx.Provider>

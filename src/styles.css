@@ -89,9 +89,9 @@ a { color: var(--primary); }
 .empty { padding: 22px; text-align: center; color: var(--muted); font-size: 14px; border: 1.5px dashed var(--line); border-radius: 16px; }
 
 /* ---------- 버튼·입력 ---------- */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; white-space: nowrap; }
+.btn { text-decoration: none; color: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; white-space: nowrap; }
 .btn:hover { background: var(--surface-2); }
-.btn.primary { background: var(--primary); color: var(--on-primary); border-color: transparent; }
+.btn.primary { background: var(--primary); color: var(--on-primary) !important; border-color: transparent; }
 .btn.primary:hover { filter: brightness(1.06); }
 .btn.soft { background: var(--soft); border-color: transparent; color: var(--ink); }
 .btn.ghost { background: none; border-color: transparent; }

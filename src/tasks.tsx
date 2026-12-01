@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { LuPlus, LuTrash2, LuPencil, LuPlay, LuLock, LuClipboardPaste, LuCircleCheck, LuRotateCcw, LuLayers, LuArrowRight, LuExternalLink } from 'react-icons/lu';
+import { LuPlus, LuTrash2, LuPencil, LuPlay, LuMessageSquare, LuLock, LuClipboardPaste, LuCircleCheck, LuRotateCcw, LuLayers, LuArrowRight, LuExternalLink } from 'react-icons/lu';
 import type { Subtask, Task } from './types';
 import { BASE_TEMPLATES, ddayLabel, estimateOf, fmtDue, fmtH, isLocked, nextSubtask, parseNotice, progress, rankTasks, remainingMin, subRatio, subtasksFromTemplate, templateFromTask, uid, unitsDone, unitsTotal, ymd, addDays } from './logic';
 import { setDone, update, useData, useNow } from './store';
@@ -128,7 +128,7 @@ export const TaskForm = ({ id, preset, onClose }: { id: string | 'new'; preset?:
             <label className="field"><span>파일 용량 제한</span><input type="text" value={t.sizeLimit} onChange={e => set('sizeLimit', e.target.value)} placeholder="50MB" /></label>
           </div>
           <label className="field"><span>교수님 피드백</span><textarea value={t.feedback} onChange={e => set('feedback', e.target.value)} /></label>
-          <p className="small muted" style={{ margin: 0 }}>참고 이미지·파일 첨부는 계정 연동(PHASE 04), AI 대화 링크는 PHASE 05에서 추가돼요.</p>
+          <p className="small muted" style={{ margin: 0 }}>참고 이미지·파일 첨부는 계정 연동(PHASE 04)에서 추가돼요. AI 대화 링크는 과제 상세의 'AI 작업'에서 저장해요.</p>
         </div>
       </details>
       {err && <div className="alert bad" role="alert">{err}</div>}
@@ -155,6 +155,7 @@ export const TaskDetail = ({ id, onClose }: { id: string; onClose: () => void })
   return (
     <Modal title={t.title} onClose={onClose} footer={<>
       <button className="btn ghost" onClick={() => { onClose(); ui.editTask(t.id); }}><LuPencil />편집</button>
+      <button className="btn ghost" onClick={() => { onClose(); ui.openAI(t.id); }}><LuMessageSquare />AI 작업{t.aiLinks?.length ? ` · 대화 ${t.aiLinks.length}` : ''}</button>
       <span className="grow" />
       <button className="btn" onClick={toggleDone}>{t.status === 'done' ? <><LuRotateCcw />다시 진행</> : <><LuCircleCheck />완료 처리</>}</button>
       {t.status !== 'done' && <button className="btn primary" onClick={() => { onClose(); ui.startFocus(t.id, next?.id); }}><LuPlay />집중 시작</button>}</>}>

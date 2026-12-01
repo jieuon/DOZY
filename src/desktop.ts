@@ -5,11 +5,12 @@ export interface PetSummary {
 }
 export type PetCommand =
   | { type: 'start'; taskId?: string } | { type: 'pause' } | { type: 'resume' } | { type: 'stop' }
-  | { type: 'switch'; taskId: string } | { type: 'reduce'; value: boolean };
+  | { type: 'switch'; taskId: string } | { type: 'reduce'; value: boolean } | { type: 'discard' };
 export interface DozyDesktop {
   platform: string;
   openMain: (taskId?: string) => void;
   onOpenTask: (cb: (taskId: string) => void) => void;
+  onOpenAI?: (cb: (taskId: string) => void) => void;
   notify: (title: string, body: string) => void;
   pet: {
     dragBy: (dx: number, dy: number) => void; dragEnd: () => void;

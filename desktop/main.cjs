@@ -1,7 +1,7 @@
 // DOZY 데스크톱 앱 (macOS · Windows)
 // - 메인 창을 닫아도 앱은 메뉴바/트레이에 남고, 투명한 Dozy 창이 다른 프로그램 위에 떠 있어요.
 // - 트레이 메뉴의 '종료'를 눌러야 완전히 꺼져요.
-const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage, Notification, powerMonitor, shell } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage, Notification, powerMonitor, shell, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -104,6 +104,17 @@ ipcMain.on('notify', (_e, { title, body }) => {
   if (Notification.isSupported()) new Notification({ title, body, icon: path.join(DIST, 'assets/brand/icon-cream-180.png'), silent: false }).show();
 });
 const send = c => pet && pet.webContents.send('pet-command', c);
+/** 캐릭터 메뉴에서 바로 종료. 타이머가 돌고 있으면 기록할지 물어봄 (기본: 기록 없이 종료) */
+const quitFromPet = async running => {
+  if (running) {
+    const r = await dialog.showMessageBox({ type: 'question', buttons: ['기록 없이 종료', '기록하고 종료', '취소'], defaultId: 0, cancelId: 2,
+      message: '타이머가 아직 돌고 있어요', detail: '기록 없이 종료하면 이번 타이머 시간은 저장되지 않아요.' });
+    if (r.response === 2) return;
+    send({ type: r.response === 0 ? 'discard' : 'stop' });
+    await new Promise(res => setTimeout(res, 500));
+  }
+  quitting = true; app.quit();
+};
 ipcMain.on('pet-menu', (_e, s) => {
   if (!pet) return;
   const status = s.running
@@ -123,7 +134,7 @@ ipcMain.on('pet-menu', (_e, s) => {
       ...(s.kind === 'focus' ? [{ label: '과제 변경', submenu: taskItems }] : []),
     ]),
     { label: '체크리스트 확인', enabled: !!s.taskId, click: () => showMain(s.taskId) },
-    { label: 'AI 작업 바로가기 (PHASE 05에서 추가)', enabled: false },
+    { label: 'AI 작업 바로가기', enabled: !!s.taskId, click: () => { if (!main) return; main.show(); main.focus(); main.webContents.send('open-ai', s.taskId); } },
     { type: 'separator' },
     { label: '메인 앱 열기', click: () => showMain() },
     { label: '크기', submenu: [['s', '작게'], ['m', '보통'], ['l', '크게']].map(([k, l]) => ({ label: l, type: 'radio', checked: cfg.size === k, click: () => { cfg.size = k; saveCfg(); resizePet(); } })) },
@@ -132,6 +143,8 @@ ipcMain.on('pet-menu', (_e, s) => {
     { label: '항상 위에 표시', type: 'checkbox', checked: cfg.alwaysOnTop, click: m => { cfg.alwaysOnTop = m.checked; saveCfg(); applyPetFlags(); buildTray(); } },
     { label: '클릭 통과 켜기 (끄기는 메뉴바/트레이에서)', click: () => { cfg.clickThrough = true; saveCfg(); applyPetFlags(); buildTray(); } },
     { label: '캐릭터 숨기기', click: () => setPetVisible(false) },
+    { type: 'separator' },
+    { label: 'DOZY 종료', click: () => quitFromPet(s.running) },
   ];
   Menu.buildFromTemplate(tpl).popup({ window: pet });
 });

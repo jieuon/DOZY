@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { getData, pauseTimer, resumeTimer, startTimer, stopTimer, update, useData, useNow } from './store';
+import { discardTimer, getData, pauseTimer, resumeTimer, startTimer, stopTimer, update, useData, useNow } from './store';
 import { Character, charStateOf, timerText } from './ui';
 import { desk, type PetCommand } from './desktop';
 import { rankTasks, nextSubtask } from './logic';
@@ -43,6 +43,7 @@ const Pet = () => {
       if (c.type === 'pause') pauseTimer();
       if (c.type === 'resume') resumeTimer();
       if (c.type === 'stop') stopTimer();
+      if (c.type === 'discard') discardTimer();
       if (c.type === 'switch') {
         if (d.timer) stopTimer();
         const task = getData().tasks.find(t => t.id === c.taskId);

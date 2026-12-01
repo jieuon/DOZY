@@ -6,6 +6,7 @@ export interface UI {
   openTask: (id: string) => void;
   editTask: (id: string | 'new', preset?: { courseId?: string }) => void;
   startFocus: (taskId?: string, subtaskId?: string) => void;
+  openAI: (taskId: string) => void;
 }
 export const UICtx = createContext<UI>(null as any);
 export const useUI = () => useContext(UICtx);

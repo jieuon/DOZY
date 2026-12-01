@@ -4,7 +4,9 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('dozyDesktop', {
   platform: process.platform,
   openMain: taskId => ipcRenderer.send('open-main', taskId),
+  openAI: taskId => ipcRenderer.send('open-ai', taskId),
   onOpenTask: cb => ipcRenderer.on('open-task', (_e, id) => cb(id)),
+  onOpenAI: cb => ipcRenderer.on('open-ai', (_e, id) => cb(id)),
   notify: (title, body) => ipcRenderer.send('notify', { title, body }),
   pet: {
     dragBy: (dx, dy) => ipcRenderer.send('pet-drag', dx, dy),
